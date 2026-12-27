@@ -321,7 +321,7 @@ def plot_mesh(domain, cell_tags):
     axes[1].set_ylim(-7, 7)
 
     plt.tight_layout()
-    plt.show()
+    return fig
 
 
 # ============================================================
@@ -337,3 +337,4 @@ if __name__ == "__main__":
     print_mesh_info(domain, cell_tags, config)
 
     plot_mesh(domain, cell_tags)
+    plt.show()

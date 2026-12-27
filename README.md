@@ -64,3 +64,15 @@ python main.py
 ```
 
 The program plots the mesh, displacement magnitude (nm) and von Mises stress (MPa).
+
+## Figures
+
+Each run saves both plots in `figures/`, replacing the previous images.
+
+### Mesh and interface refinement
+
+![Triangular mesh of the full domain and a close-up of the copper and oxide interfaces](figures/mesh.png)
+
+### Thermal response at ΔT = 100 K
+
+![Displacement magnitude in nm across the domain and von Mises stress in MPa near the via](figures/results.png)
