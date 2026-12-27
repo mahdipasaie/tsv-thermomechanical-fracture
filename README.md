@@ -57,17 +57,11 @@ Conductivity is stored but unused because temperature is prescribed.
 
 ## Usage
 
-From the repository root, run
-
 ```bash
 python main.py
 ```
 
-The program plots the mesh, displacement magnitude (nm) and von Mises stress (MPa).
-
 ## Figures
-
-Each run saves both plots in `figures/`, replacing the previous images.
 
 ### Mesh and interface refinement
 
