@@ -46,11 +46,20 @@ Conductivity is stored but unused because temperature is prescribed.
 - Gmsh triangles with target size 0.1 µm within 0.5 µm of interfaces, increasing to 1 µm at 5 µm distance.
 - Linear displacement (P1), cellwise constant von Mises stress (DG0), serial PETSc direct LU solver.
 
-## Run
+## Requirements
+
+- Python
+- FEniCSx (DOLFINx with PETSc support)
+- Gmsh Python module
+- NumPy
+- Matplotlib
+- mpi4py
+
+## Usage
+
+From the repository root, run
 
 ```bash
-conda activate tsv
-cd tsv-thermoelastic-fem
 python main.py
 ```
 
