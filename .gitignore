@@ -4,3 +4,20 @@ TSV.msh
 .DS_Store
 .env
 .venv/
+
+# Local settings, credentials and release bundles
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.netrc
+.ssh/
+.aws/
+credentials*.json
+secrets.*
+.vscode/
+.idea/
+tsv-public.zip

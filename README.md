@@ -1,72 +1,81 @@
-# Through-silicon via (TSV) thermal stress
+# Thermal fracture in a through-silicon via
 
-A single static FEniCSx solve computes displacement and von Mises stress for uniform heating from 298.15 to 398.15 K (ΔT = 100 K).
+This 2D plane-strain model uses FEniCSx to study two ways a heated through-silicon via (TSV) can fail. The silicon dioxide liner can crack, and either of its interfaces can separate. The solver couples thermoelastic displacement, AT2 phase-field damage in the oxide and mixed-mode cohesive damage at both interfaces.
 
-## Assumptions
+**Example at +100 K.** Peak oxide damage reached 0.00185, with no localized crack or interface damage. The cohesive properties are illustrative. This result does not establish a failure temperature.
 
-- 2D plane strain, small deformations, isotropic linear elasticity and perfectly bonded interfaces.
-- Traction-free edges. To remove rigid motion, fix both displacement components at the lower left and only the vertical component at the lower right.
+![Oxide damage across the liner and near the copper interface](fracture/figures/coupled_damage.png)
+
+## Run
+
+Use Python with DOLFINx 0.10, PETSc, Gmsh, mpi4py, NumPy, SciPy and Matplotlib. Run in serial from the repository root.
+
+```bash
+python -m fracture.main --coupled
+python -m unittest discover -s fracture -t .
+```
+
+Each run saves [step results](fracture/figures/coupled.csv), [oxide damage](fracture/figures/coupled_damage.png) and [interface tractions and damage](fracture/figures/coupled_interfaces.png). The original [bonded elastic example](main.py) runs separately with `python main.py`.
 
 ## Governing equations
 
-With $\mathbf u=(u_x,u_y,0)$ independent of $z$, equilibrium and elastic strain are
+Thermal expansion drives mechanical equilibrium. Only the tensile stress in the oxide degrades.
 
 $$
-\nabla\cdot\boldsymbol\sigma=0,\qquad
-\boldsymbol\varepsilon_e=\tfrac12(\nabla\mathbf u+\nabla\mathbf u^T)-\alpha\Delta T\,\mathbf I.
+\nabla\cdot\boldsymbol{\sigma}=0,\quad
+\boldsymbol{\varepsilon}_e=\mathrm{sym}(\nabla\mathbf u)-\alpha\Delta T\mathbf I,\quad
+\boldsymbol{\sigma}=g(d)\boldsymbol{\sigma}^++\boldsymbol{\sigma}^-.
 $$
 
-$$
-\boldsymbol\sigma=2\mu\boldsymbol\varepsilon_e+\lambda\,\mathrm{tr}(\boldsymbol\varepsilon_e)\mathbf I,
-\qquad \mu=\frac{E}{2(1+\nu)},\quad
-\lambda=\frac{E\nu}{(1+\nu)(1-2\nu)}.
-$$
-
-Von Mises stress includes the axial stress even though axial strain is zero.
+Oxide damage $d$ is driven by the peak tensile energy density $H$.
 
 $$
-\sigma_{\mathrm{VM}}=\sqrt{\tfrac32\,\mathbf s:\mathbf s},\qquad
-\mathbf s=\boldsymbol\sigma-\tfrac13\mathrm{tr}(\boldsymbol\sigma)\mathbf I.
+-G_c\ell\nabla^2d+\frac{G_c}{\ell}d=2(1-\kappa)(1-d)H,\quad
+H=\max_{\tau\le t}\psi_e^+(\tau),\quad g(d)=(1-\kappa)(1-d)^2+\kappa.
 $$
+
+Interface damage $D$ reduces opening and shear stiffness. Compression retains full stiffness.
+
+$$
+t_n=K[(1-D)\max(\delta_n,0)+\min(\delta_n,0)],\qquad t_s=(1-D)K\delta_s.
+$$
+
+Here $\delta_n$ and $\delta_s$ are the normal and tangential displacement jumps. Both damage variables range from 0 (intact) to 1 (fully damaged).
 
 ## Physical parameters
 
-A 40 × 40 µm silicon domain surrounds a copper core of radius 5 µm and an oxide layer 0.5 µm thick.
+The square silicon domain is 40 × 40 µm. The copper radius is 5 µm and the oxide thickness is 0.5 µm. A uniform temperature rises from 298.15 K (stress-free) to 398.15 K. The outer edges are traction-free, with corner constraints to remove rigid motion.
 
-| Material | Young’s modulus E (GPa) | Poisson’s ratio ν | Expansion α (10⁻⁶ K⁻¹) | Conductivity k (W/m·K) |
-|---|---:|---:|---:|---:|
-| Copper | 110 | 0.34 | 16.5 | 400 |
-| Oxide | 70 | 0.17 | 0.5 | 1.4 |
-| Silicon | 130 | 0.28 | 2.6 | 148 |
+| Material | Young’s modulus (GPa) | Poisson’s ratio | Thermal expansion (10⁻⁶/K) |
+|---|---:|---:|---:|
+| Copper | 110 | 0.34 | 16.5 |
+| Silicon dioxide | 70 | 0.17 | 0.5 |
+| Silicon | 130 | 0.28 | 2.6 |
 
-Conductivity is stored but unused because temperature is prescribed.
+| Fracture parameter | Value | Basis |
+|---|---:|---|
+| Oxide fracture energy | 8.225 J/m² | [Thin-film estimate](fracture/PHASE_FIELD.md) |
+| AT2 length scale | 95.31 nm | Strength-based estimate |
+| Interface stiffness | 10¹⁹ N/m³ | Illustrative, both interfaces |
+| Interface strength | 200 MPa | Illustrative, both interfaces |
+| Interface fracture energy | 2 J/m² | Illustrative, both interfaces |
 
 ## Numerical parameters
 
-- Gmsh triangles with target size 0.1 µm within 0.5 µm of interfaces, increasing to 1 µm at 5 µm distance.
-- Linear displacement (P1), cellwise constant von Mises stress (DG0), serial PETSc direct LU solver.
+| Coupled run | Setting |
+|---|---|
+| Mesh | Linear triangles, target size 0.035–1 µm |
+| Displacement and oxide damage | Continuous P1 on each respective mesh |
+| History and interface damage | DG0 per oxide cell or interface edge |
+| Interface integration | Two Gauss points per edge |
+| Residual stiffness fraction | 10⁻⁸ |
+| Temperature increments | 100 × 1 K |
+| Staggered iteration | Tolerance 10⁻⁶, maximum 50 iterations per step |
 
-## Requirements
+## Next steps
 
-- Python
-- FEniCSx (DOLFINx with PETSc support)
-- Gmsh Python module
-- NumPy
-- Matplotlib
-- mpi4py
+1. Calibrate each interface separately and compare predicted damage with experiments.
+2. Check copper yield and the effect of residual stress during cooling.
+3. Enforce irreversibility with a bound-constrained solve and verify mesh convergence for localized cracks.
 
-## Usage
-
-```bash
-python main.py
-```
-
-## Figures
-
-### Mesh and interface refinement
-
-![Triangular mesh of the full domain and a close-up of the copper and oxide interfaces](figures/mesh.png)
-
-### Thermal response at ΔT = 100 K
-
-![Displacement magnitude in nm across the domain and von Mises stress in MPa near the via](figures/results.png)
+[Configuration](fracture/config.py) · [Coupled solver](fracture/COUPLED.md) · [Interface law](fracture/COHESIVE.md) · [Independent verification](fracture/AUDIT.md)
